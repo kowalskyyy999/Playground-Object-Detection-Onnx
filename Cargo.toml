@@ -1,0 +1,13 @@
+[package]
+name = "video-streams"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+# ffmpeg-next = "8.0.0"
+opencv = {version = "0.94"}
+image = "0.24.9"
+ndarray = "0.15"
+ort = "1.15"
+raqote = { version = "0.8", default-features = false }
+# show-image = { version = "0.14.0", features = [ "image", "raqote" ] }

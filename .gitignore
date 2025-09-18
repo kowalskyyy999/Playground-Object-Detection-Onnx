@@ -1,0 +1,6 @@
+/target
+*.png
+*.jpg
+*.lock
+ort_env
+models

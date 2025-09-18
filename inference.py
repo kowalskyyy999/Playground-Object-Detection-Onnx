@@ -61,7 +61,7 @@ def preprocessing_img(img):
     elapsed = time.time() - start
     print(f"Elapsed Preprocessing Image: {elapsed:.4f}s")
     
-    return img_width, img_height, img_batch, elapsed * 100
+    return img_width, img_height, img_batch
 
 
 # Post-processes the model output to draw bounding boxes.
@@ -123,7 +123,7 @@ def postprocessing_img(outputs, dimensions):
     elapsed = time.time() - start
     print(f"Elapsed Postprocessing Image: {elapsed:.4f}s")
     
-    return result_img, elapsed * 100
+    return result_img
 
 # Runs the model inference.
 def inference(sess, img_input):
@@ -131,7 +131,7 @@ def inference(sess, img_input):
     outputs = sess.run(None, {'images': img_input})
     elapsed = time.time() - start
     print(f"Elapsed Inference: {elapsed*1000:.4f}ms")
-    return outputs, elapsed * 100
+    return outputs
 
 def main():
     # Load the ONNX model.
@@ -143,9 +143,6 @@ def main():
         print("Error: Could not open video file.")
         return
 
-    preprocess = []
-    infer = []
-    postprocess = []
 
     while True:
         start_total = time.time()
@@ -155,22 +152,20 @@ def main():
             print("End of video stream.")
             break
         
+        print("Python")
         # Get dimensions and preprocess the frame.
-        img_width, img_height, img_preprocessed, preprocess_elapse = preprocessing_img(frame)
+        img_width, img_height, img_preprocessed = preprocessing_img(frame)
         
         # Run inference.
-        outputs, inference_elapse = inference(session_inference, img_preprocessed)
+        outputs = inference(session_inference, img_preprocessed)
         
         # Post-process the output and get the image with detections drawn on it.
-        result_img, postprocess_elapse = postprocessing_img(outputs, (img_width, img_height))
+        result_img = postprocessing_img(outputs, (img_width, img_height))
 
         # Overlay the detections on the original frame.
         alpha = 0.5  # Transparency factor.
         final_frame = cv2.addWeighted(frame, 1, result_img, alpha, 0)
         
-        preprocess.append(preprocess_elapse)
-        infer.append(inference_elapse)
-        postprocess.append(postprocess_elapse)
 
         # Display the resulting frame.
         cv2.imshow('Object Detection', final_frame)
@@ -185,10 +180,6 @@ def main():
 
     cap.release()
     cv2.destroyAllWindows()
-
-    print(f"Average Elapse time for preprocessing Image: {np.mean(preprocess):.4f}ms" )
-    print(f"Average Elapse time for inference Image: {np.mean(infer):.3f}ms" )
-    print(f"Average Elapse time for postprocessing Image: {np.mean(postprocess):.4f}ms")
 
 if __name__ == "__main__":
     main()

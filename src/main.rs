@@ -142,14 +142,7 @@ fn load_model() -> Session {
     model
 }
 
-fn preprocessing_img(
-    img: &DynamicImage,
-) -> (
-    u32,
-    u32,
-    ArrayBase<OwnedRepr<f32>, Dim<IxDynImpl>>,
-    time::Duration,
-) {
+fn preprocessing_img(img: &DynamicImage) -> (u32, u32, ArrayBase<OwnedRepr<f32>, Dim<IxDynImpl>>) {
     // let start = Instant::now();
     let start = Instant::now();
     let (img_width, img_height) = (img.width(), img.height());
@@ -165,31 +158,11 @@ fn preprocessing_img(
         .insert_axis(ndarray::Axis(0))
         .into_dyn();
     println!("Elapsed Preprocessing Image: {:?}", start.elapsed());
-    let elapsed = start.elapsed();
 
-    (img_width, img_height, img_array, elapsed)
+    (img_width, img_height, img_array)
 }
 
-// fn preprocessing_img(img: &DynamicImage) -> (u32, u32, ArrayBase<OwnedRepr<f32>, Dim<IxDynImpl>>) {
-//     let (img_width, img_height) = (img.width(), img.height());
-//     let img_resize = img.resize_exact(640, 640, FilterType::Nearest);
-//     let mut input = Array::zeros((1, 3, 640, 640)).into_dyn();
-//     for pixel in img_resize.pixels() {
-//         let x = pixel.0 as usize;
-//         let y = pixel.1 as usize;
-//         let [r, g, b, _] = pixel.2 .0;
-//         input[[0, 0, y, x]] = (r as f32) / 255.0;
-//         input[[0, 1, y, x]] = (g as f32) / 255.0;
-//         input[[0, 2, y, x]] = (b as f32) / 255.0;
-//     }
-//     println!("{:?}", input);
-//     (img_width, img_height, input)
-// }
-
-fn postprocessing_img(
-    outputs: Vec<Value<'static>>,
-    dimensions: (u32, u32),
-) -> (RgbaImage, time::Duration) {
+fn postprocessing_img(outputs: Vec<Value<'static>>, dimensions: (u32, u32)) -> RgbaImage {
     let start = Instant::now();
     let img_width = dimensions.0;
     let img_height = dimensions.1;
@@ -311,18 +284,18 @@ fn postprocessing_img(
         *pixel = Rgba([r, g, b, a]);
     }
     println!("Elapsed Postprocessing Image: {:?}", start.elapsed());
-    (overlay, start.elapsed())
+    overlay
 }
 fn inference(
     sess: &Session,
     img_input: ArrayBase<OwnedRepr<f32>, Dim<IxDynImpl>>,
-) -> (Vec<Value<'static>>, time::Duration) {
+) -> Vec<Value<'static>> {
     let start = Instant::now();
     let input = &img_input.as_standard_layout();
     let model_input = vec![Value::from_array(sess.allocator(), input).unwrap()];
     let outputs = sess.run(model_input).unwrap();
     println!("Elapsed inference: {:?}", start.elapsed());
-    (outputs, start.elapsed())
+    outputs
 }
 
 fn main() -> Result<()> {
@@ -338,10 +311,6 @@ fn main() -> Result<()> {
 
     let session_inference = load_model();
     let mut iteration = 1;
-
-    let mut preprocess = Vec::new();
-    let mut infer = Vec::new();
-    let mut postprocess = Vec::new();
 
     loop {
         let start = Instant::now();
@@ -361,19 +330,16 @@ fn main() -> Result<()> {
             .unwrap()
             .decode()
             .unwrap();
+        println!("Rust");
         let img_preprocess = preprocessing_img(&img);
 
         let outputs = inference(&session_inference, img_preprocess.2);
         let dimensions = (img_preprocess.0, img_preprocess.1);
-        let (overlay, elaps) = postprocessing_img(outputs.0, dimensions);
+        let overlay = postprocessing_img(outputs, dimensions);
         // let mut img_detect = img.to_rgba8();
         // image::imageops::overlay(&mut img_detect, &overlay, 0, 0);
         // img_detect.save(format!("output_{iteration}.png")).unwrap();
-        iteration += 1;
         let duration = start.elapsed();
-        preprocess.push(img_preprocess.3);
-        infer.push(outputs.1);
-        postprocess.push(elaps);
 
         println!("Elapsed Total: {:?}\n", duration);
     }
